@@ -63,7 +63,7 @@ public sealed class AiService
         var apiKey = ResolveApiKey();
         if (string.IsNullOrWhiteSpace(apiKey))
         {
-            onDelta("**尚未配置 API Key**\n\n请设置环境变量 `QIANWEN_API_KEY`，或编辑程序目录下的 `config.json` 填入 ApiKey 后重启。");
+            onDelta("**尚未配置极忆共享 API Key**\n\n请先在系统中设置环境变量 `JIYI_API_KEY`（用户变量或系统变量均可），然后重启本程序。");
             return;
         }
 
@@ -1225,13 +1225,6 @@ public sealed class AiService
         return result;
     }
 
-    /// <summary>API Key 来源：进程环境变量 → 用户注册表环境变量 → config.json。</summary>
-    private string? ResolveApiKey()
-    {
-        var env = Environment.GetEnvironmentVariable("QIANWEN_API_KEY");
-        if (string.IsNullOrWhiteSpace(env))
-            env = Environment.GetEnvironmentVariable("QIANWEN_API_KEY", EnvironmentVariableTarget.User);
-        return !string.IsNullOrWhiteSpace(env) ? env
-             : (string.IsNullOrWhiteSpace(_cfg.ApiKey) ? null : _cfg.ApiKey);
-    }
+    /// <summary>极忆系列共享 Key：进程 → 用户 → 系统环境变量，不读取产品配置文件。</summary>
+    private static string? ResolveApiKey() => JiyiApiKeyProvider.GetApiKey();
 }

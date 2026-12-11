@@ -226,8 +226,7 @@ public sealed class SettingsWindowForm : Form
     {
         type,
         baseUrl = _cfg.BaseUrl,
-        // 隐私：已保存的 API Key 不回显到界面，输入框保持空白（留空保存 = 保持现有 Key 不变）
-        apiKey = "",
+        apiKeyConfigured = JiyiApiKeyProvider.IsConfigured,
         translationModel = _cfg.TranslationModel,
         chatModel = _cfg.ChatModel,
         ocrModel = _cfg.OcrModel,
@@ -279,9 +278,6 @@ public sealed class SettingsWindowForm : Form
             e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
 
         _cfg.BaseUrl = S(root, "baseUrl").Trim();
-        // 隐私：界面不回显已保存的 Key，输入框留空 = 保持现有值；只有用户输入了新值才覆盖
-        var apiKey = S(root, "apiKey").Trim();
-        if (apiKey.Length > 0) _cfg.ApiKey = apiKey;
         _cfg.TranslationModel = S(root, "translationModel").Trim();
         _cfg.ChatModel = S(root, "chatModel").Trim();
         var ocrModel = S(root, "ocrModel").Trim();

@@ -5,9 +5,10 @@
 
 $ErrorActionPreference = 'Continue'
 $base = 'https://maas.qianwenaiapi.com/compatible-mode/v1'
-$key = [Environment]::GetEnvironmentVariable('QIANWEN_API_KEY', 'User')
-if (-not $key) { $key = $env:QIANWEN_API_KEY }
-if (-not $key) { Write-Host '未找到 QIANWEN_API_KEY'; exit 1 }
+$key = $env:JIYI_API_KEY
+if (-not $key) { $key = [Environment]::GetEnvironmentVariable('JIYI_API_KEY', 'User') }
+if (-not $key) { $key = [Environment]::GetEnvironmentVariable('JIYI_API_KEY', 'Machine') }
+if (-not $key) { Write-Host '未找到 JIYI_API_KEY'; exit 1 }
 $headers = @{ Authorization = "Bearer $key" }
 
 # 0) 用 SAPI 生成一段中文测试 wav

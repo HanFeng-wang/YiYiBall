@@ -147,8 +147,8 @@
   .info { min-width: 0; }
   .info .t { font-size: 13.5px; font-weight: 500; }
   .info .d { font-size: 11.5px; color: var(--dim); margin-top: 1px; }
-  #lnk-apikeys { color: var(--brand-dim); font-size: 11px; text-decoration: none; }
-  #lnk-apikeys:hover { text-decoration: underline; }
+  .api-status { padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: #a56a14; background: #fff7e8; white-space: nowrap; }
+  .api-status.ok { color: #238b62; background: #eaf8f1; }
 
   /* ---------- 控件 ---------- */
   .ctl { flex-shrink: 0; display: flex; align-items: center; gap: 8px; }
@@ -292,7 +292,7 @@
     <div class="nav-item" data-page="about">关于</div>
     <div class="nav-item" data-page="shortcuts">快捷键</div>
 
-    <div id="nav-foot">v1.1.1</div>
+    <div id="nav-foot">v1.1.2</div>
   </aside>
 
   <main id="content">
@@ -357,15 +357,12 @@
             </div>
             <div class="ctl"><input class="tin mono" id="baseUrl" spellcheck="false" /></div>
           </div>
-          <div class="row stack">
+          <div class="row">
             <div class="info">
-              <div class="t">API Key</div>
-              <div class="d">已保存的 Key 不会回显；留空保持不变，输入新 Key 则覆盖 · <a id="lnk-apikeys" href="https://platform.qianwenai.com/home/api-keys" target="_blank" rel="noopener noreferrer">获取 API Key</a></div>
+              <div class="t">极忆共享 API Key</div>
+              <div class="d">只读系统环境变量 JIYI_API_KEY；极忆系列产品共享，不写入本产品配置</div>
             </div>
-            <div class="ctl">
-              <input class="tin mono" id="apiKey" type="password" spellcheck="false" />
-              <button class="sbtn" id="btn-eye">显示</button>
-            </div>
+            <div class="ctl"><span class="api-status" id="apiKeyStatus">检测中…</span></div>
           </div>
         </div>
         <div class="card">
@@ -668,7 +665,7 @@
           <div class="card-title">关于</div>
           <div class="row">
             <div class="info"><div class="t">版本</div></div>
-            <div class="ctl"><span class="about-val">1.1.1</span></div>
+            <div class="ctl"><span class="about-val">1.1.2</span></div>
           </div>
           <div class="row">
             <div class="info">
@@ -715,7 +712,9 @@
   function fill(c) {
     cfg = c;
     $('#baseUrl').value = c.baseUrl || '';
-    $('#apiKey').value = c.apiKey || '';
+    const apiStatus = $('#apiKeyStatus');
+    apiStatus.textContent = c.apiKeyConfigured ? '已配置' : '未配置';
+    apiStatus.classList.toggle('ok', !!c.apiKeyConfigured);
     $('#translationModel').value = c.translationModel || '';
     $('#chatModel').value = c.chatModel || '';
     $('#ocrModel').value = c.ocrModel || '';
@@ -844,13 +843,6 @@
   $('#ms-minus').addEventListener('click', () => { msVal = Math.max(0, msVal - 1); msShow(); });
   $('#ms-plus').addEventListener('click', () => { msVal = Math.min(10, msVal + 1); msShow(); });
 
-  $('#btn-eye').addEventListener('click', () => {
-    const inp = $('#apiKey');
-    const show = inp.type === 'password';
-    inp.type = show ? 'text' : 'password';
-    $('#btn-eye').textContent = show ? '隐藏' : '显示';
-  });
-
   // ---------- 消息 ----------
   function toast(msg) {
     const t = $('#toast');
@@ -978,7 +970,6 @@
     bridge.postMessage({
       type: 'save',
       baseUrl: $('#baseUrl').value,
-      apiKey: $('#apiKey').value,
       translationModel: $('#translationModel').value,
       chatModel: $('#chatModel').value,
       ocrModel: $('#ocrModel').value,
@@ -1012,14 +1003,6 @@
   $('#btn-cancel').addEventListener('click', () => bridge?.postMessage({ type: 'close' }));
   $('#btn-close').addEventListener('click', () => bridge?.postMessage({ type: 'close' }));
   $('#btn-datadir').addEventListener('click', () => bridge?.postMessage({ type: 'openDataDir' }));
-
-  // 获取 API Key：WebView2 内用系统默认浏览器打开（C# openExternal），预览环境退化为新标签页
-  $('#lnk-apikeys').addEventListener('click', (e) => {
-    if (window.chrome && window.chrome.webview) {
-      e.preventDefault();
-      bridge?.postMessage({ type: 'openExternal', url: 'https://platform.qianwenai.com/home/api-keys' });
-    }
-  });
 
   // ---------- 无边框拖动 ----------
   for (const zone of [$('#head'), $('#brand')]) {

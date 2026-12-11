@@ -1,8 +1,10 @@
 # ASR 参数变体验证：找出该代理可用的 qwen3-asr-flash 传参形式
 $ErrorActionPreference = 'Continue'
 $base = 'https://maas.qianwenaiapi.com/compatible-mode/v1'
-$key = [Environment]::GetEnvironmentVariable('QIANWEN_API_KEY', 'User')
-if (-not $key) { $key = $env:QIANWEN_API_KEY }
+$key = $env:JIYI_API_KEY
+if (-not $key) { $key = [Environment]::GetEnvironmentVariable('JIYI_API_KEY', 'User') }
+if (-not $key) { $key = [Environment]::GetEnvironmentVariable('JIYI_API_KEY', 'Machine') }
+if (-not $key) { Write-Host '未找到 JIYI_API_KEY'; exit 1 }
 $headers = @{ Authorization = "Bearer $key" }
 $wav = Join-Path $env:TEMP 'asr_test.wav'
 if (-not (Test-Path $wav)) { Write-Host '缺少测试 wav，先运行 verify-voice-models.ps1'; exit 1 }

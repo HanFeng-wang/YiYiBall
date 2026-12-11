@@ -6,26 +6,17 @@ using Microsoft.Web.WebView2.WinForms;
 namespace ScreenTranslator;
 
 /// <summary>
-/// 首次使用引导窗：ApiKey 为空时弹出，WebView2 承载 wwwroot/first-run.html。
-/// 只需输入一个 API Key 即可开始使用，其余服务配置已随安装包内置。
+/// 首次使用引导窗：极忆共享 Key 未配置时弹出，WebView2 承载 wwwroot/first-run.html。
+/// Key 只从系统环境变量 JIYI_API_KEY 读取，不在本产品中保存或回显。
 /// 消息桥（与 first-run.html 约定）：
-///   JS → C#  { type: "openExternal", url }  用系统默认浏览器打开平台 API-KEY 页
-///   JS → C#  { type: "save", apiKey, baseUrl }  保存并关闭引导窗
+///   JS → C#  { type: "openExternal", url }  用系统默认浏览器打开 API Key 获取页
+///   JS → C#  { type: "retry" }  重新检测系统环境变量，配置成功则关闭引导窗
 ///   JS → C#  { type: "quit" }  「暂不使用」退出应用
 /// </summary>
 public sealed class ApiKeySetupForm : Form
 {
     private const int Corner = 14;
 
-    /// <summary>用户输入的 API Key（DialogResult.OK 时有效）。</summary>
-    public string ApiKey => _apiKey;
-
-    /// <summary>用户确认后的服务地址（DialogResult.OK 时有效）。</summary>
-    public string BaseUrl => _baseUrl;
-
-    private string _apiKey = "";
-    private string _baseUrl = "";
-    private readonly string? _initialBaseUrl;
     private WebView2? _webView;
     private DropShadowWindow? _shadow;
     private bool _revealed;    // 淡入揭示标记：窗口以全透明创建，内容就绪并完成尺寸校准后才显示
@@ -33,9 +24,8 @@ public sealed class ApiKeySetupForm : Form
     private System.Windows.Forms.Timer? _vpDebounce;   // viewport 防抖：WebView2 初始化/改尺寸过程中会上报失真值，安静后取最后一条
     private double _vpW, _vpH, _vpInnerH;   // 最近上报的 CSS 视口宽 / 内容自然高 / 视口高
 
-    public ApiKeySetupForm(string? initialBaseUrl = null)
+    public ApiKeySetupForm()
     {
-        _initialBaseUrl = initialBaseUrl;
         Text = "依依灵球 YiYi Ball";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterScreen;
@@ -96,18 +86,18 @@ public sealed class ApiKeySetupForm : Form
             switch (type)
             {
                 case "ready":
-                    // 预填当前配置的服务地址（一般即内置直连地址）
                     _webView?.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new
                     {
                         type = "config",
-                        baseUrl = _initialBaseUrl ?? ""
+                        configured = JiyiApiKeyProvider.IsConfigured
                     }));
                     break;
 
                 case "openExternal":
                     var url = root.GetProperty("url").GetString() ?? "";
                     if (Uri.TryCreate(url, UriKind.Absolute, out var uri)
-                        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+                        && uri.Scheme == Uri.UriSchemeHttps
+                        && (uri.Host == "qianwenai.com" || uri.Host.EndsWith(".qianwenai.com", StringComparison.OrdinalIgnoreCase)))
                     {
                         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                         {
@@ -117,12 +107,20 @@ public sealed class ApiKeySetupForm : Form
                     }
                     break;
 
-                case "save":
-                    _apiKey = root.GetProperty("apiKey").GetString()?.Trim() ?? "";
-                    _baseUrl = root.TryGetProperty("baseUrl", out var b) ? b.GetString()?.Trim() ?? "" : "";
-                    if (string.IsNullOrWhiteSpace(_apiKey)) return;   // HTML 已拦截，这里双保险
-                    DialogResult = DialogResult.OK;
-                    Close();
+                case "retry":
+                    if (JiyiApiKeyProvider.IsConfigured)
+                    {
+                        DialogResult = DialogResult.OK;
+                        Close();
+                    }
+                    else
+                    {
+                        _webView?.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new
+                        {
+                            type = "status",
+                            configured = false
+                        }));
+                    }
                     break;
 
                 case "viewport":

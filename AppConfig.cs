@@ -5,9 +5,9 @@ namespace ScreenTranslator;
 
 public sealed class AppConfig
 {
-    // 默认直连云端 OpenAI 兼容接口（随安装包内置，无需 LiteLLM 等本地服务）；ApiKey 留空 = 首启引导填写
+    // 默认直连云端 OpenAI 兼容接口（随安装包内置，无需 LiteLLM 等本地服务）。
+    // API Key 由极忆系列共享系统环境变量 JIYI_API_KEY 提供，不写入本产品配置。
     public string BaseUrl { get; set; } = "https://maas.qianwenaiapi.com/compatible-mode/v1";
-    public string ApiKey { get; set; } = "";
     public string TranslationModel { get; set; } = "qwen-mt-lite";
     public string ChatModel { get; set; } = "qwen3.8-omni-flash";
     public string OcrModel { get; set; } = "qwen-vl-ocr";   // 截图文字识别模型（多模态 OCR）
@@ -84,8 +84,14 @@ public sealed class AppConfig
         {
             if (File.Exists(ConfigPath))
             {
-                var cfg = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(ConfigPath));
-                if (cfg != null) return cfg;
+                var json = File.ReadAllText(ConfigPath);
+                var cfg = JsonSerializer.Deserialize<AppConfig>(json);
+                if (cfg != null)
+                {
+                    // 1.1.2 起 Key 统一由系统环境变量共享；升级时立即清除旧配置中的明文 Key。
+                    if (HasLegacyApiKey(json)) cfg.Save();
+                    return cfg;
+                }
             }
         }
         catch
@@ -93,6 +99,21 @@ public sealed class AppConfig
             // 配置损坏时回退默认值
         }
         return new AppConfig();
+    }
+
+    private static bool HasLegacyApiKey(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.ValueKind == JsonValueKind.Object &&
+                   doc.RootElement.EnumerateObject()
+                       .Any(p => p.Name.Equals("ApiKey", StringComparison.OrdinalIgnoreCase));
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public void Save()

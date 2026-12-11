@@ -48,8 +48,7 @@ internal static class Program
         // 预览模式：--first-run 直接弹出首启引导窗查看真机效果（不写配置，关窗即退出）
         if (args.Contains("--first-run"))
         {
-            var previewCfg = AppConfig.Load();
-            using var preview = new ApiKeySetupForm(previewCfg.BaseUrl);
+            using var preview = new ApiKeySetupForm();
             preview.ShowDialog();
             return;
         }
@@ -68,14 +67,11 @@ internal static class Program
             return;
         }
 
-        // 首次使用引导：未填 API Key 时弹出引导窗（服务地址已预填内置直连地址，只需确认 + 填 Key）
-        if (string.IsNullOrWhiteSpace(cfg.ApiKey))
+        // 首次使用引导：极忆共享 Key 未配置时弹出检测说明；Key 只从系统环境变量读取。
+        if (!JiyiApiKeyProvider.IsConfigured)
         {
-            using var setup = new ApiKeySetupForm(cfg.BaseUrl);
+            using var setup = new ApiKeySetupForm();
             if (setup.ShowDialog() != DialogResult.OK) return;   // 用户选择退出
-            cfg.ApiKey = setup.ApiKey;
-            if (!string.IsNullOrWhiteSpace(setup.BaseUrl)) cfg.BaseUrl = setup.BaseUrl;
-            cfg.Save();
         }
 
         cfg.ApplyAutoStart();   // 开机自启：启动即按当前配置同步注册表（不等设置页保存）
